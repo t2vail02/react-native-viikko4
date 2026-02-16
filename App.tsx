@@ -1,78 +1,41 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useReducer } from 'react';
 import {
   Button,
   StyleSheet,
   TextInput,
   KeyboardAvoidingView
 } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+
 
 import TodoList from './src/components/TodoList';
-import { Todo } from './src/type/Todo';
+import { useTodos } from './src/hooks/useTodos';
 
 
-const STORAGE_KEY = '@todolist';
+
 
 export default function App() {
-  const [todos, setTodos] = useState<Todo[]>([]);
   const [text, setText] = useState<string>('');
+  const {todos, addTodo, toggleTodo, removeTodo} = useTodos();
 
-  useEffect(() => {
-    loadTodos();
-  }, []);
-
-  useEffect(() => {
-    saveTodos();
-  }, [todos]);
-
-  const loadTodos = async () => {
-    const data = await AsyncStorage.getItem(STORAGE_KEY);
-    if (data) {
-      setTodos(JSON.parse(data));
+  const handleAddTodo = () => {
+    if (text.trim()) {
+      addTodo(text);
+      setText('');
     }
   };
 
-  const saveTodos = async () => {
-    await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(todos));
-  };
-
-  const addTodo = () => {
-    if (text.trim().length === 0) return;
-
-    setTodos(prev => [
-      ...prev,
-      {
-        id: Date.now().toString(),
-        text,
-        done: false
-      }
-    ]);
-
-    setText('');
-  };
-
-  const toggleTodo = (id: string) => {
-    setTodos(prev =>
-      prev.map(todo =>
-        todo.id === id
-          ? { ...todo, done: !todo.done }
-          : todo
-      )
-    );
-  };
 
   return (
-    <KeyboardAvoidingView style={styles.container} behavior="padding">
+    <KeyboardAvoidingView style={styles.container} behavior="padding"> 
       
-
-      <TodoList todos={todos} onToggle={toggleTodo} />
+      <TodoList todos={todos} onToggle={toggleTodo} onRemove ={removeTodo} />
 
       <TextInput
         placeholder="New task..."
         value={text}
         onChangeText={setText}
       />
-      <Button title="Add task" onPress={addTodo} />
+      <Button title="Add task" onPress={handleAddTodo} />
 
     </KeyboardAvoidingView>
   );
